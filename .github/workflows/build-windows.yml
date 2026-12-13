@@ -1,6 +1,6 @@
 name: Build Windows installer
 
-# Builds LaundryDesk-<version>-Setup.exe on a GitHub Windows machine.
+# Builds SmartDryLiveStudio-<version>-Setup.exe on a GitHub Windows machine.
 # - Every push to main (and to ci/** branches) produces a downloadable artifact.
 # - Pushing a tag like v1.0.1 also attaches the installer to a GitHub Release.
 # - "Run workflow" on the Actions tab builds on demand.
@@ -44,7 +44,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: LaundryDesk-Setup-run${{ github.run_number }}
+          name: SmartDryLiveStudio-Setup-run${{ github.run_number }}
           path: release/*.exe
           if-no-files-found: error
           retention-days: 30

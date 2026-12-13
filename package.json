@@ -1,8 +1,8 @@
 {
   "name": "laundry-desk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Offline-first laundry shop management desktop application",
+  "description": "Smart Dry Live Studio - laundry shop management desktop application",
   "main": "dist-electron/electron/main.js",
   "type": "module",
   "scripts": {
@@ -56,13 +56,14 @@
   },
   "build": {
     "appId": "in.laundrydesk.app",
-    "productName": "Laundry Desk",
+    "productName": "Smart Dry Live Studio",
     "asar": true,
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
       "build/NotoSansTamil.ttf",
-      "package.json"
+      "package.json",
+      "build/brand/**/*"
     ],
     "directories": {
       "output": "release",
@@ -72,13 +73,15 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "LaundryDesk-${version}-Setup.${ext}"
+      "artifactName": "SmartDryLiveStudio-${version}-Setup.${ext}",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Smart Dry Live Studio"
     }
   }
 }

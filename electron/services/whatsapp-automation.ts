@@ -157,17 +157,17 @@ export class WhatsAppAutomation {
     if (socket) void socket.end(undefined).catch(() => undefined);
   }
 
-  /** Sends one text message. Messages are sent one at a time with a short gap between them. */
-  send(phone: string, text: string): Promise<string> {
+  /** Sends one message (text, or an image with an optional caption). Messages go one at a time with a short gap between them. */
+  send(phone: string, text: string, image?: Buffer): Promise<string> {
     const number = phone.replace(/\D/g, '');
     if (!/^91\d{10}$/.test(number)) return Promise.reject(new Error('WhatsApp number must be an Indian number with country code 91'));
-    const task = () => this.sendOne(number, text);
+    const task = () => this.sendOne(number, text, image);
     const run = this.sendChain.then(task, task);
     this.sendChain = run.catch(() => undefined);
     return run;
   }
 
-  private async sendOne(number: string, text: string) {
+  private async sendOne(number: string, text: string, image?: Buffer) {
     if (!this.isConnected()) throw new WhatsAppNotConnectedError();
     const cooldown = this.sendGapMs - (Date.now() - this.lastSentAt);
     if (cooldown > 0) await wait(cooldown);
@@ -176,7 +176,7 @@ export class WhatsAppAutomation {
     try {
       const [contact] = (await this.withTimeout(socket.onWhatsApp(number))) ?? [];
       if (!contact?.exists) throw new Error(`+${number} is not registered on WhatsApp`);
-      const result = await this.withTimeout(socket.sendMessage(contact.jid, { text }));
+      const result = await this.withTimeout(socket.sendMessage(contact.jid, image ? { image, caption: text || undefined } : { text }));
       this.lastSentAt = Date.now();
       return result?.key?.id || 'sent';
     } catch (error) {
