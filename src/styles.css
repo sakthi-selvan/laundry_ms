@@ -186,3 +186,31 @@ td .tag-chip+strong{margin-top:5px}
 .wa-input{display:flex;align-items:center;gap:8px;padding:8px;background:#efe7dd;border-radius:0 0 32px 32px}
 .wa-input div{flex:1;background:#fff;border-radius:20px;padding:9px 14px;color:#8696a0;font-size:13px}.wa-input span{width:38px;height:38px;border-radius:50%;background:#00a884;display:grid;place-items:center;font-size:15px}
 @media (max-width:1180px){.market-grid{grid-template-columns:1fr}.market-right{position:static}}
+/* Cancel order */
+.reason-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.reason-chips button{border:1px solid #d6def0;background:#f6f9ff;color:#18407f;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.reason-chips button.active{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff}
+.refund-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;padding:12px 14px;border:1px solid #f5d9a8;background:#fffaf0;border-radius:10px;cursor:pointer}
+.refund-check input{margin-top:3px;width:16px;height:16px;accent-color:var(--brand-blue)}
+.refund-check b,.refund-check small{display:block}.refund-check small{color:#7a6a4d;margin-top:3px;font-size:12px}
+.cancelled-note{margin:0 0 14px}
+/* Record payment: find the order */
+.cell-sub{display:block;font-size:11.5px;color:#7c8798}
+.pay-modal{padding:18px 24px 22px}
+.pay-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1.5px solid #7ca5fa;border-radius:12px;box-shadow:0 0 0 3px #0b4fc413;color:var(--brand-blue)}
+.pay-search input{flex:1;border:0;outline:0;font:inherit;font-size:15px;color:#1d2939;background:transparent}
+.pay-count{display:flex;justify-content:space-between;gap:10px;margin:10px 2px 8px;font-size:12.5px;color:#667085}.pay-count span{color:#98a2b3}
+.pay-list{max-height:min(52vh,430px);overflow:auto;border:1px solid #e6ebf3;border-radius:12px;padding:4px}
+.pay-pick{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer;color:#1d2939}
+.pay-pick.active{background:#eef4ff;box-shadow:inset 0 0 0 1px #c9dafc}
+.pay-who{flex:1;min-width:0}.pay-who strong,.pay-who small{display:block}.pay-who small{font-size:12px;color:#7c8798;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pay-due{text-align:right;min-width:92px}.pay-due small{display:block;font-size:11px;color:#98a2b3}.pay-due strong{color:#b42318}
+.pay-empty{padding:26px 16px;text-align:center;color:#98a2b3;font-size:13.5px}
+.pay-chosen{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#f4f7fc;border:1px solid #e1e7f1;border-radius:12px}
+.pay-figures{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pay-figures div{padding:10px 12px;border:1px solid #e6ebf3;border-radius:10px}.pay-figures span{display:block;font-size:11.5px;color:#7c8798}.pay-figures strong{font-size:16px}
+.pay-figures .due{background:#fff5f4;border-color:#ffd3d1}.pay-figures .due strong{color:#b42318}
+.method-chips{display:flex;gap:6px}.method-chips button{flex:1;height:40px;border:1px solid #d6def0;background:#fff;border-radius:8px;font-weight:700;color:#3b4a63;cursor:pointer}
+.method-chips button.active{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff}
+.pay-part{font-size:12.5px;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:8px;padding:8px 12px}
+.pay-part button{border:0;background:transparent;color:var(--brand-blue);font-weight:700;cursor:pointer;margin-left:6px}

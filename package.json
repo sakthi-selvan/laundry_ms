@@ -1,6 +1,6 @@
 {
   "name": "laundry-desk",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Smart Dry Live Studio - laundry shop management desktop application",
   "main": "dist-electron/electron/main.js",

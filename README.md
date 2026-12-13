@@ -115,6 +115,12 @@ Every dropdown supports shortcut keys (1–9 by default, changeable in Settings)
 
 Orders go **Received → Ready → Collected** (or Cancelled). The old "Processing" step was removed; any such orders become Received when the app starts.
 
+**Cancelling:** choose Cancelled in the order's status; a dialog asks for the reason (quick choices or your own) and, if an advance was paid, whether it was given back (then the payment is removed so it is not counted as collected). Cancelled orders are left out of sales and can only be reopened as Received. A collected order cannot be cancelled (it can go back to Ready to undo a mistake).
+
+## Payments
+
+**Add payment** opens a finder: type the **tag code**, the customer's **phone number** (any format, e.g. +91 98765 43210) or **name**, and pick the order with the arrow keys and Enter. With nothing typed it lists every unpaid order, newest first. The amount starts at the full balance; part payments show what will still be due. The payment history can be searched the same way.
+
 ## Marketing
 
 **Marketing** (sidebar) sends an offer or greeting on WhatsApp, with an image, text, or both. Pick a ready-made template (Diwali, Pongal, wedding season, weekend, thank you) or type your own. `{name}` becomes each customer's first name and `{shop}` the shop name, and *bold* _italic_ ~strike~ work as in WhatsApp. A phone preview shows exactly what customers will see as you type.
