@@ -119,13 +119,33 @@ Orders go **Received → Ready → Collected** (or Cancelled). The old "Processi
 
 ## Payments
 
-**Add payment** opens a finder: type the **tag code**, the customer's **phone number** (any format, e.g. +91 98765 43210) or **name**, and pick the order with the arrow keys and Enter. With nothing typed it lists every unpaid order, newest first. The amount starts at the full balance; part payments show what will still be due. The payment history can be searched the same way.
+**Add payment** opens a finder: type the **tag code**, the customer's **phone number** (any format, e.g. +91 98765 43210) or **name**, and pick the order with the arrow keys and Enter. With nothing typed it lists every unpaid order, newest first. The amount starts at the full balance; part payments show what will still be due. When a payment clears the balance of a Received or Ready order, the order is marked **Collected** automatically (an advance paid in full at drop-off does not do this, because the clothes are still in the shop). If that was wrong, set it back to Ready. The payment history can be searched the same way.
 
 ## Marketing
 
 **Marketing** (sidebar) sends an offer or greeting on WhatsApp, with an image, text, or both. Pick a ready-made template (Diwali, Pongal, wedding season, weekend, thank you) or type your own. `{name}` becomes each customer's first name and `{shop}` the shop name, and *bold* _italic_ ~strike~ work as in WhatsApp. A phone preview shows exactly what customers will see as you type.
 
 Send to **all customers** or **selected customers**. Only customers who allow WhatsApp updates are included, and WhatsApp must be connected. Messages go one at a time with a pause of a few seconds between them, so WhatsApp does not flag the number; keep the app open until it finishes. Progress, a Stop button and any numbers that could not be reached are shown on the page.
+
+## Data folder
+
+The installer asks **where to keep the shop data** (orders, customers, payments, settings). If the chosen folder already has `laundry-desk.sqlite`, that data is used as it is; otherwise a new database is created there. The default is the folder used before (`%APPDATA%\Laundry Desk\data`), so updating keeps everything. The choice is saved in `%APPDATA%\Laundry Desk\data-location.txt`.
+
+**Settings → Data folder** shows the folder, opens it, and can move to another folder (uses data found there, or copies the current data; the app restarts and the old folder is left in place). If the chosen folder is unavailable (for example an unplugged drive), the app starts with the default folder and says so.
+
+## When something fails
+
+Every action that fails (printing, WhatsApp, backup, export, saving…) shows a message in the corner with what to do, instead of doing nothing. A screen that crashes shows a Try again button instead of going blank; the app itself does not close. Problems are written to `logs/errors-YYYY-MM.log` in the data folder (Settings → Data folder → Open error log). If the database cannot be opened at start, the app explains why and offers Try again / Open data folder / Quit. Restoring a backup restarts the app by itself.
+
+## Terms & Conditions
+
+The terms live in `shared/terms.ts` (bump `TERMS_VERSION`/`TERMS_DATE` when the wording changes). They are shown in **Settings → Terms & Conditions** (summary + full text) and from the link on the login screen, which says that unlocking and using the software means agreeing to them. Key points: software made for the shop on its instructions, provided as is; not the official WhatsApp Business API, so the developer is not responsible for a WhatsApp/Meta suspension, ban or case; the shop is responsible for its messages, data, backups, bills and taxes; no refunds.
+
+## Message status
+
+The **Messages** page lists every WhatsApp message: order messages (order received, ready, reminder) and each customer of every marketing campaign, with **Sent**, **Failed** (with the reason, e.g. number not on WhatsApp) or **Waiting** (queued until WhatsApp connects). Counts for today, 7 or 30 days sit at the top; click a count to filter. Failed order messages have **Retry**; campaigns have **Resend to failed**. Each order also shows its own messages on the order screen.
+
+The app uses the stable WhatsApp library (Baileys 7.2). If WhatsApp ever rejects the app version (code 405), it looks up the current WhatsApp Web version and tries once more; if that fails too it says so instead of retrying forever.
 
 ## Sales report export
 

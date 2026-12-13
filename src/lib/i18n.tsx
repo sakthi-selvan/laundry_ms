@@ -1,7 +1,7 @@
 import {createContext,useContext,useMemo,useState,type ReactNode} from 'react';
 type UiLanguage='en'|'ta';
 const tamil:Record<string,string>={
-  'Dashboard':'முகப்பு','New Order':'புதிய ஆர்டர்','All Orders':'அனைத்து ஆர்டர்கள்','Customers':'வாடிக்கையாளர்கள்','Payments':'கட்டணங்கள்','Price Management':'விலை நிர்வாகம்','Reports':'அறிக்கைகள்','Settings':'அமைப்புகள்','Admin Panel':'நிர்வாகம்',
+  'Dashboard':'முகப்பு','New Order':'புதிய ஆர்டர்','All Orders':'அனைத்து ஆர்டர்கள்','Customers':'வாடிக்கையாளர்கள்','Payments':'கட்டணங்கள்','Price Management':'விலை நிர்வாகம்','Reports':'அறிக்கைகள்','Messages':'செய்திகள்','Settings':'அமைப்புகள்','Admin Panel':'நிர்வாகம்',
   'Good morning':'வணக்கம்','New order':'புதிய ஆர்டர்','All orders':'அனைத்து ஆர்டர்கள்','Price management':'விலை நிர்வாகம்','Admin panel':'நிர்வாகம்',
   'Shop management':'கடை நிர்வாகம்','Local database':'உள்ளூர் தரவுத்தளம்','Stored securely on this PC':'இந்தக் கணினியில் பாதுகாப்பாக சேமிக்கப்பட்டுள்ளது',
   'Today at a glance':'இன்றைய நிலவரம்','Quick order entry':'விரைவு ஆர்டர் பதிவு','Administrator':'நிர்வாகி','Local account':'உள்ளூர் கணக்கு',

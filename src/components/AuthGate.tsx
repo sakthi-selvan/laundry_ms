@@ -5,6 +5,7 @@ import {BRAND} from '@shared/brand';
 import logoBanner from '../../build/brand/logo-banner.png';
 import {Button,Field,Input} from './ui';
 import {errorMessage} from '@/lib/utils';
+import {TermsLink} from './Terms';
 
 /**
  * The app opens locked. Staff unlock it with the shop password (2547, checked in the main process).
@@ -53,6 +54,7 @@ function LockScreen({licence,onUnlocked,onRenewed}:{licence?:LicenseInfo;onUnloc
         {error&&<div className="alert error">{error}</div>}
         <Button type="submit" className="full" disabled={busy||!password}><LockKeyhole size={17}/> Unlock</Button>
       </form>}
+      <p className="lock-terms">By unlocking and using this software you agree to the <TermsLink/>.</p>
     </div>
   </div></div>;
 }

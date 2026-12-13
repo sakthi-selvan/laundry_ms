@@ -38,4 +38,14 @@ describe('marketing campaign', () => {
     await run.done;
     expect(c.status()).toMatchObject({ sent: 1, stoppedReason: 'Stopped by you' });
   });
+
+  it('keeps a record of every customer, including those not reached after a disconnect', async () => {
+    const log: string[] = [];
+    const recorder = { begin: (_id: string, m: string, img: string | null, _p: string | null, total: number) => log.push(`begin ${m} ${img} ${total}`), result: (_id: string, r: { name: string }, status: string, error?: string) => log.push(`${r.name} ${status}${error ? ` ${error}` : ''}`), finish: (_id: string, reason: string | null) => log.push(`finish ${reason}`) };
+    const c = new MarketingCampaign(async p => { if (p.endsWith('2')) { const e = new Error('gone'); e.name = 'WhatsAppNotConnectedError'; throw e; } }, async () => undefined, recorder);
+    const run = c.start([{ id: 'a', name: 'A', phone: '919000000001' }, { id: 'b', name: 'B', phone: '919000000002' }, { id: 'c', name: 'C', phone: '919000000003' }], 'Offer', { bytes: Buffer.from('x'), name: 'offer.png', path: 'C:/offer.png' }, 'S');
+    await run.done;
+    expect(log).toEqual(['begin Offer offer.png 3', 'A sent', 'B failed Not sent (WhatsApp disconnected)', 'C failed Not sent (WhatsApp disconnected)', expect.stringContaining('finish WhatsApp disconnected')]);
+    expect(c.status().campaignId).toBe(run.id);
+  });
 });

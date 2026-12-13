@@ -1,4 +1,4 @@
-import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState, type WASocket } from '@whiskeysockets/baileys';
+import makeWASocket, { Browsers, DisconnectReason, fetchLatestWaWebVersion, useMultiFileAuthState, type WASocket, type WAVersion } from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
 import pino from 'pino';
 import QRCode from 'qrcode';
@@ -11,12 +11,16 @@ export class WhatsAppNotConnectedError extends Error {
 }
 
 export type WhatsAppSocket = Pick<WASocket, 'ev' | 'user' | 'sendMessage' | 'onWhatsApp' | 'logout' | 'end'>;
-export type WhatsAppSocketFactory = (authDir: string) => Promise<WhatsAppSocket>;
-export interface WhatsAppAutomationOptions { createSocket?: WhatsAppSocketFactory; sendGapMs?: number; sendTimeoutMs?: number; }
+export type WhatsAppSocketFactory = (authDir: string, version?: WAVersion) => Promise<WhatsAppSocket>;
+export interface WhatsAppAutomationOptions { createSocket?: WhatsAppSocketFactory; sendGapMs?: number; sendTimeoutMs?: number; fetchVersion?: () => Promise<WAVersion | undefined>; }
 
-const createBaileysSocket: WhatsAppSocketFactory = async authDir => {
+/** WhatsApp answers 405 when the app reports a WhatsApp Web version it no longer accepts. */
+export const OUTDATED_CLIENT = 405;
+const fetchCurrentVersion = async () => { const result = await fetchLatestWaWebVersion({}); return result.isLatest ? result.version : undefined; };
+
+const createBaileysSocket: WhatsAppSocketFactory = async (authDir, version) => {
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
-  const socket = makeWASocket({ auth: state, logger: pino({ level: 'silent' }), browser: Browsers.windows('Laundry Desk'), markOnlineOnConnect: false, syncFullHistory: false, generateHighQualityLinkPreview: false });
+  const socket = makeWASocket({ auth: state, logger: pino({ level: 'silent' }), browser: Browsers.windows('Laundry Desk'), markOnlineOnConnect: false, syncFullHistory: false, generateHighQualityLinkPreview: false, ...(version ? { version } : {}) });
   socket.ev.on('creds.update', saveCreds);
   return socket;
 };
@@ -39,12 +43,17 @@ export class WhatsAppAutomation {
   private readonly createSocket: WhatsAppSocketFactory;
   private readonly sendGapMs: number;
   private readonly sendTimeoutMs: number;
+  private readonly fetchVersion: () => Promise<WAVersion | undefined>;
+  /** Set after WhatsApp rejected the built-in version: the current WhatsApp Web version, looked up online. */
+  private version?: WAVersion;
+  private versionLookedUp = false;
   private current: WhatsAppConnectionStatus = { state: 'disconnected', updatedAt: new Date().toISOString() };
 
   constructor(private readonly authDir: string, private readonly publish: (status: WhatsAppConnectionStatus) => void, options: WhatsAppAutomationOptions = {}) {
     this.createSocket = options.createSocket ?? createBaileysSocket;
     this.sendGapMs = options.sendGapMs ?? 1500;
     this.sendTimeoutMs = options.sendTimeoutMs ?? 30000;
+    this.fetchVersion = options.fetchVersion ?? fetchCurrentVersion;
   }
 
   status() { return this.current; }
@@ -76,7 +85,7 @@ export class WhatsAppAutomation {
     this.update({ state: 'connecting', message: 'Connecting to WhatsApp…' });
     let socket: WhatsAppSocket;
     try {
-      socket = await this.createSocket(this.authDir);
+      socket = await this.createSocket(this.authDir, this.version);
     } catch (error) {
       if (generation === this.generation) this.update({ state: 'error', message: `Could not start WhatsApp: ${errorText(error)}` });
       return;
@@ -117,12 +126,28 @@ export class WhatsAppAutomation {
       return;
     }
     if (code === DisconnectReason.restartRequired) { void this.open(); return; } // normal right after scanning the QR code
+    if (code === OUTDATED_CLIENT) {
+      if (!this.versionLookedUp) {
+        // Look up the WhatsApp Web version WhatsApp accepts today and try once more with it.
+        this.versionLookedUp = true;
+        this.update({ state: 'connecting', message: 'Updating the WhatsApp connection…' });
+        void this.fetchVersion().catch(() => undefined).then(version => {
+          if (this.manualStop || this.socket || this.opening) return;
+          if (version) { this.version = version; void this.open(); return; }
+          this.update({ state: 'error', message: 'WhatsApp refused the connection (code 405) and the current version could not be checked. Check the internet connection, then click Connect.' });
+        });
+        return;
+      }
+      this.versionLookedUp = false; // allow a fresh lookup on the next Connect
+      this.update({ state: 'error', message: 'WhatsApp refused this version of the app (code 405). Check that the computer date and time are correct, then click Connect. If it keeps happening, install the latest Smart Dry Live Studio update.' });
+      return;
+    }
     if (wasShowingQr && code === DisconnectReason.timedOut) {
       this.update({ state: 'disconnected', message: 'The QR code expired before it was scanned. Click Connect to get a new one.' });
       return;
     }
     const delay = Math.min(60000, 2000 * 2 ** this.reconnectAttempts++);
-    this.update({ state: 'connecting', message: `Connection lost. Reconnecting in ${Math.round(delay / 1000)}s…` });
+    this.update({ state: 'connecting', message: `Connection lost${code ? ` (code ${code})` : ''}. Reconnecting in ${Math.round(delay / 1000)}s…` });
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => { if (!this.manualStop && !this.socket && !this.opening) void this.open(); }, delay);
   }

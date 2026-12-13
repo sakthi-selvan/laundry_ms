@@ -6,7 +6,7 @@ import { DisconnectReason } from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
 import { describe, expect, it, vi } from 'vitest';
 import type { WhatsAppConnectionStatus } from '../../shared/types.js';
-import { WhatsAppAutomation, WhatsAppNotConnectedError, type WhatsAppSocket } from './whatsapp-automation.js';
+import { OUTDATED_CLIENT, WhatsAppAutomation, WhatsAppNotConnectedError, type WhatsAppSocket } from './whatsapp-automation.js';
 
 class FakeSocket {
   ev = new EventEmitter();
@@ -22,20 +22,43 @@ class FakeSocket {
   close(code: number) { this.emit({ connection: 'close', lastDisconnect: { error: new Boom('closed', { statusCode: code }) } }); }
 }
 
-function setup() {
+function setup(fetchVersion?: () => Promise<[number, number, number] | undefined>) {
   const authDir = path.join(mkdtempSync(path.join(tmpdir(), 'wa-test-')), 'session');
   mkdirSync(authDir); writeFileSync(path.join(authDir, 'creds.json'), '{}');
   const sockets: FakeSocket[] = [];
   const states: WhatsAppConnectionStatus[] = [];
+  const versions: Array<[number, number, number] | undefined> = [];
   const automation = new WhatsAppAutomation(authDir, s => states.push(s), {
     sendGapMs: 0, sendTimeoutMs: 200,
-    createSocket: async () => { const socket = new FakeSocket(); sockets.push(socket); return socket as unknown as WhatsAppSocket; },
+    createSocket: async (_dir, version) => { const socket = new FakeSocket(); sockets.push(socket); versions.push(version); return socket as unknown as WhatsAppSocket; },
+    fetchVersion: fetchVersion ?? (async () => undefined),
   });
   const flush = () => new Promise(resolve => setTimeout(resolve, 0));
-  return { automation, sockets, states, authDir, flush, last: () => sockets[sockets.length - 1] };
+  return { automation, sockets, states, versions, authDir, flush, last: () => sockets[sockets.length - 1] };
 }
 
 describe('WhatsAppAutomation connection', () => {
+  it('retries with the current WhatsApp Web version when WhatsApp rejects the built-in one (405)', async () => {
+    const { automation, versions, last } = setup(async () => [2, 3000, 999]);
+    await automation.connect();
+    last().close(OUTDATED_CLIENT);
+    await vi.waitFor(() => expect(versions).toEqual([undefined, [2, 3000, 999]]));
+    last().emit({ qr: 'pairing-code' });
+    await vi.waitFor(() => expect(automation.status().state).toBe('qr'));
+  });
+
+  it('stops retrying and explains when WhatsApp keeps rejecting the app', async () => {
+    const { automation, sockets, last } = setup(async () => [2, 3000, 999]);
+    await automation.connect();
+    last().close(OUTDATED_CLIENT);
+    await vi.waitFor(() => expect(sockets).toHaveLength(2));
+    last().close(OUTDATED_CLIENT);
+    await new Promise(r => setTimeout(r, 20));
+    expect(sockets).toHaveLength(2);
+    expect(automation.status()).toMatchObject({ state: 'error' });
+    expect(automation.status().message).toContain('405');
+  });
+
   it('reconnects after the restart WhatsApp requests right after the QR scan', async () => {
     const { automation, sockets, flush, last } = setup();
     await automation.connect();

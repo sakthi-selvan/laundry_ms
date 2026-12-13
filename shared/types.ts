@@ -50,7 +50,7 @@ export interface LaundryAPI {
   customers: { list(query?: string): Promise<Customer[]>; create(input: { name: string; mobile: string; whatsapp?: string; address?: string; whatsappOptIn?: boolean }): Promise<Customer>; update(id: string, input: Partial<Customer>): Promise<Customer>; setWhatsAppOptIn(id:string,optIn:boolean):Promise<void>; remove(id: string): Promise<void>; history(id: string): Promise<{ orders: OrderSummary[]; payments: Payment[] }>; };
   catalog: { get(): Promise<{ clothing: CatalogItem[]; services: CatalogItem[]; prices: PriceEntry[] }>; savePrice(input: { clothingItemId: string; serviceId: string; price: number; billingMode: BillingMode }): Promise<void>; addItem(kind: 'clothing' | 'service', name: string): Promise<CatalogItem>; };
   orders: { list(filters?: Record<string,string>): Promise<OrderSummary[]>; get(id: string): Promise<OrderDetail>; create(input: CreateOrderInput): Promise<OrderDetail>; update(id:string,input:UpdateOrderInput):Promise<OrderDetail>; updateStatus(id: string, status: OrderStatus, reason?: string, refundAdvance?: boolean): Promise<void>; };
-  payments: { list(filters?: Record<string,string>): Promise<Array<Payment & { orderNumber: string; customerName: string; tagCode?: string; mobile?: string }>>; add(input: { orderId: string; amount: number; method: PaymentMethod; reference?: string; notes?: string }): Promise<Payment>; upi(orderId: string): Promise<{ uri: string; qrDataUrl: string; amount: number; configured: boolean }>; };
+  payments: { list(filters?: Record<string,string>): Promise<Array<Payment & { orderNumber: string; customerName: string; tagCode?: string; mobile?: string }>>; add(input: { orderId: string; amount: number; method: PaymentMethod; reference?: string; notes?: string }): Promise<Payment & { orderCollected?: boolean }>; upi(orderId: string): Promise<{ uri: string; qrDataUrl: string; amount: number; configured: boolean }>; };
   memberships: { plans(): Promise<MembershipPlan[]>; addPlan(input: Omit<MembershipPlan,'id'|'active'>): Promise<MembershipPlan>; enroll(input: { customerId: string; planId: string }): Promise<CustomerMembership>; customer(customerId: string): Promise<CustomerMembership | null>; useWallet(input: { orderId: string; amount: number }): Promise<Payment>; };
   reports(range: { from: string; to: string }): Promise<ReportData>;
   analytics(input: { period: import('./report-period.js').ReportPeriod; from: string; to: string }): Promise<AnalyticsData>;
@@ -59,11 +59,14 @@ export interface LaundryAPI {
   /** Prints one garment tag per piece (print: true) or saves them as a PDF. Returns the number of labels, or null if cancelled. */
   tags(input: { orderId: string; print: boolean }): Promise<number | null>;
   whatsapp(input: { orderId: string; type: 'confirmation' | 'ready' | 'reminder' }): Promise<void>;
-  whatsappAutomation: { status():Promise<WhatsAppConnectionStatus>; connect():Promise<WhatsAppConnectionStatus>; disconnect():Promise<WhatsAppConnectionStatus>; send(input:{orderId:string;type:'confirmation'|'ready'|'reminder'}):Promise<{status:'queued'|'sent'}>; logs():Promise<WhatsAppMessageLog[]>; onStatus(callback:(status:WhatsAppConnectionStatus)=>void):()=>void; };
+  whatsappAutomation: { status():Promise<WhatsAppConnectionStatus>; connect():Promise<WhatsAppConnectionStatus>; disconnect():Promise<WhatsAppConnectionStatus>; send(input:{orderId:string;type:'confirmation'|'ready'|'reminder'}):Promise<{status:'queued'|'sent'|'off'}>; logs():Promise<WhatsAppMessageLog[]>; onStatus(callback:(status:WhatsAppConnectionStatus)=>void):()=>void; };
   settings: { get(): Promise<ShopSettings>; save(input: ShopSettings): Promise<void>; };
   backup: { create(): Promise<string | null>; restore(): Promise<boolean>; };
+    storage: { location(): Promise<DataLocationInfo>; openFolder(): Promise<boolean>; openLogs(): Promise<boolean>; changeFolder(): Promise<{ changed: boolean }> };
+    app: { logError(where: string, message: string): Promise<boolean>; onError(callback: (message: string) => void): () => void };
   /** WhatsApp marketing to all or selected opted-in customers; sending runs in the background. */
-  marketing: { chooseImage(): Promise<{ path: string; name: string; dataUrl: string } | null>; send(input: { to: 'all' | string[]; text: string; imagePath?: string }): Promise<{ total: number }>; status(): Promise<CampaignStatus>; cancel(): Promise<CampaignStatus> };
+  marketing: { chooseImage(): Promise<{ path: string; name: string; dataUrl: string } | null>; send(input: { to: 'all' | string[]; text: string; imagePath?: string }): Promise<{ total: number }>; status(): Promise<CampaignStatus>; cancel(): Promise<CampaignStatus>; history(): Promise<CampaignRecord[]>; resend(campaignId: string): Promise<{ total: number }> };
+    messages: { summary(from: string): Promise<MessageSummary>; history(filters?: { status?: 'queued' | 'sent' | 'failed'; kind?: 'order' | 'marketing'; search?: string; orderId?: string; from?: string; limit?: number }): Promise<MessageRecord[]>; retry(id: string): Promise<{ status: string }> };
   /** Excel/CSV import (preview, then commit) and export of customers and orders. */
   data: { export(input: { kind: DataKind; from?: string; to?: string }): Promise<{ file: string; count: number } | null>; template(kind: DataKind): Promise<{ file: string } | null>; importRead(kind: DataKind): Promise<ImportPreview | null>; importCommit(token: string): Promise<{ added: number; existing?: number; customersAdded?: number }> };
   /** App lock: fixed shop password, and licence renewal with the admin password. */
@@ -75,4 +78,10 @@ export type DataKind = 'customers' | 'orders';
 export interface ImportPreview { token: string; file: string; ready: number; alreadyThere?: number; newCustomers?: number; lines?: number; total?: number; problems: Array<{ row: number; reason: string }>; preview: string[][]; }
 
 /** Progress of a marketing message being sent to many customers. */
-export interface CampaignStatus { running: boolean; total: number; sent: number; failed: number; stoppedReason: string | null; failures: Array<{ name: string; phone: string; reason: string }>; finishedAt: string | null; }
+/** Where the shop data is stored. chosenBy: installer/settings when picked by the person, default otherwise. */
+export interface DataLocationInfo { dir: string; databasePath: string; chosenBy: 'installer' | 'settings' | 'default'; problem: string | null; logFolder: string | null; }
+export interface MessageSummary { orderSent: number; orderFailed: number; waiting: number; marketingSent: number; marketingFailed: number; }
+/** One WhatsApp message: an order message (confirmation, ready, reminder) or one customer of a marketing campaign. */
+export interface MessageRecord { id: string; kind: 'order' | 'marketing'; type: string; status: 'queued' | 'sent' | 'failed'; error: string | null; createdAt: string; sentAt: string | null; customerName: string; phone: string; orderId: string | null; tagCode: string | null; campaignId: string | null; source: 'auto' | 'manual'; }
+export interface CampaignRecord { id: string; message: string; imageName: string | null; total: number; startedAt: string; finishedAt: string | null; stoppedReason: string | null; sent: number; failed: number; }
+export interface CampaignStatus { campaignId?: string | null; running: boolean; total: number; sent: number; failed: number; stoppedReason: string | null; failures: Array<{ name: string; phone: string; reason: string }>; finishedAt: string | null; }

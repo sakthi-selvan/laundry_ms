@@ -64,7 +64,7 @@ function CampaignProgress({status,onStop,onClose}:{status:CampaignStatus;onStop:
   const done=status.sent+status.failed,pct=status.total?Math.round(done/status.total*100):0;
   return <Card className="campaign"><div className="campaign-head"><div><strong>{status.running?`Sending… ${done} of ${status.total}`:status.stoppedReason?'Sending stopped':'Sent'}</strong><span>{status.sent} delivered to WhatsApp{status.failed?` · ${status.failed} not sent`:''}{status.stoppedReason?` · ${status.stoppedReason}`:''}</span></div>{status.running?<Button variant="secondary" onClick={onStop}><Square size={14}/> Stop</Button>:<button className="icon-close" onClick={onClose} title="Close"><X size={18}/></button>}</div>
     <div className="campaign-bar"><div style={{width:`${pct}%`}}/></div>
-    {!status.running&&status.failures.length>0&&<details><summary>Show the {status.failures.length} not sent</summary><ul>{status.failures.map((f,i)=><li key={i}><b>{f.name}</b> {f.phone.slice(-10)} — {f.reason}</li>)}</ul></details>}
+    {!status.running&&status.failures.length>0&&<details><summary>Show the {status.failures.length} not sent</summary><ul>{status.failures.map((f,i)=><li key={i}><b>{f.name}</b> {f.phone.slice(-10)} — {f.reason}</li>)}</ul></details>}{!status.running&&<Link className="campaign-results-link" to="/messages">See full results and resend to failed customers →</Link>}
   </Card>;
 }
 

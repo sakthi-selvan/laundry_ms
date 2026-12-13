@@ -31,21 +31,22 @@ export function findOrders(orders:OrderSummary[],query:string){
 }
 
 export function Payments(){
-  const[rows,setRows]=useState<Row[]>([]),[orders,setOrders]=useState<OrderSummary[]>([]),[modal,setModal]=useState(false),[historySearch,setHistorySearch]=useState('');
+  const[rows,setRows]=useState<Row[]>([]),[orders,setOrders]=useState<OrderSummary[]>([]),[modal,setModal]=useState(false),[historySearch,setHistorySearch]=useState(''),[notice,setNotice]=useState('');
   const load=()=>Promise.all([window.laundry.payments.list(historySearch.trim()?{search:historySearch.trim()}:{}),window.laundry.orders.list({unpaid:'1',limit:'5000'})]).then(([p,o])=>{setRows(p);setOrders(o)});
   useEffect(()=>{const timer=setTimeout(load,150);return()=>clearTimeout(timer)},[historySearch]);
   const total=rows.reduce((s,p)=>s+p.amount,0);
   return <><PageHeader title="Payments" subtitle="Record collections without overwriting payment history." actions={<Button onClick={()=>setModal(true)}><Plus size={17}/> Add payment</Button>}/>
+    {notice&&<div className="alert success pay-notice" onClick={()=>setNotice('')}>{notice}</div>}
     <Card><div className="toolbar"><div className="search-box"><Search size={18}/><Input value={historySearch} onChange={e=>setHistorySearch(e.target.value)} placeholder="Search payments by tag code, phone, name or UPI reference"/></div><span className="record-count">{rows.length} payments · {money(total)}</span></div>
       {rows.length?<div className="table-wrap"><table><thead><tr><th>Date & time</th><th>Tag</th><th>Order</th><th>Customer</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>{rows.map(p=><tr key={p.id}><td>{dateTime(p.createdAt)}</td><td>{p.tagCode&&<span className="tag-chip">{p.tagCode}</span>}</td><td><strong>{p.orderNumber}</strong></td><td>{p.customerName}{p.mobile&&<small className="cell-sub">{p.mobile}</small>}</td><td><Badge tone="blue">{p.method.toUpperCase()}</Badge></td><td>{p.reference||'—'}</td><td><strong>{money(p.amount)}</strong></td></tr>)}</tbody></table></div>
         :<Empty title={historySearch.trim()?'No payments match':'No payments recorded'} description={historySearch.trim()?'Try a different tag code, phone number or name.':'Advance and balance payments will appear here.'}/>}
     </Card>
-    {modal&&<RecordPayment orders={orders} onClose={()=>setModal(false)} onSaved={()=>{setModal(false);void load()}}/>}
+    {modal&&<RecordPayment orders={orders} onClose={()=>setModal(false)} onSaved={message=>{setModal(false);setNotice(message);void load()}}/>}
   </>;
 }
 
 /** Step 1: find the order (tag code, phone, name, or browse all unpaid). Step 2: enter the amount. */
-function RecordPayment({orders,onClose,onSaved}:{orders:OrderSummary[];onClose:()=>void;onSaved:()=>void}){
+function RecordPayment({orders,onClose,onSaved}:{orders:OrderSummary[];onClose:()=>void;onSaved:(message:string)=>void}){
   const[query,setQuery]=useState(''),[active,setActive]=useState(0),[order,setOrder]=useState<OrderSummary>();
   const[amount,setAmount]=useState(0),[method,setMethod]=useState<PaymentMethod>('cash'),[reference,setReference]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const list=useRef<HTMLDivElement>(null);
@@ -54,7 +55,7 @@ function RecordPayment({orders,onClose,onSaved}:{orders:OrderSummary[];onClose:(
   useEffect(()=>setActive(0),[query]);
   useEffect(()=>{list.current?.querySelector('.pay-pick.active')?.scrollIntoView({block:'nearest'})},[active]);
   const pick=(o:OrderSummary)=>{setOrder(o);setAmount(o.balance);setError('')};
-  async function save(e:React.FormEvent){e.preventDefault();if(!order)return;setBusy(true);setError('');try{await window.laundry.payments.add({orderId:order.id,amount,method,reference});onSaved()}catch(caught){setError(errorMessage(caught))}finally{setBusy(false)}}
+  async function save(e:React.FormEvent){e.preventDefault();if(!order)return;setBusy(true);setError('');try{const saved=await window.laundry.payments.add({orderId:order.id,amount,method,reference});onSaved(`${money(amount)} saved for tag ${order.tagCode} (${order.customerName}).${saved.orderCollected?' Fully paid, so the order is now marked Collected.':` ${money(order.balance-amount)} still due.`}`)}catch(caught){setError(errorMessage(caught))}finally{setBusy(false)}}
   return <Modal title="Record payment" onClose={onClose} width="640px"><div className="pay-modal">
     {!order?<>
       <div className="pay-search"><Search size={18}/><input autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Type tag code, phone number or customer name"
@@ -71,6 +72,7 @@ function RecordPayment({orders,onClose,onSaved}:{orders:OrderSummary[];onClose:(
       <div className="pay-figures"><div><span>Bill</span><strong>{money(order.total)}</strong></div><div><span>Paid</span><strong>{money(order.paid)}</strong></div><div className="due"><span>Balance due</span><strong>{money(order.balance)}</strong></div></div>
       <div className="form-grid"><Field label="Amount"><Input autoFocus required type="number" min="0.01" max={order.balance} step="0.01" value={amount} onChange={e=>setAmount(Number(e.target.value))}/></Field>
         <Field label="Method"><div className="method-chips">{METHODS.map(([key,label])=><button type="button" key={key} className={method===key?'active':''} onClick={()=>setMethod(key)}>{label}</button>)}</div></Field></div>
+      {amount>=order.balance&&order.status!=='collected'&&<div className="pay-full">Full payment: the order will be marked <b>Collected</b>.</div>}
       {amount<order.balance&&amount>0&&<div className="pay-part">Part payment: {money(order.balance-amount)} will still be due. <button type="button" onClick={()=>setAmount(order.balance)}>Take full {money(order.balance)}</button></div>}
       <Field label="Reference (optional)"><Input value={reference} onChange={e=>setReference(e.target.value)} placeholder="UPI ref, card slip…"/></Field>
       {error&&<div className="alert error">{error}</div>}

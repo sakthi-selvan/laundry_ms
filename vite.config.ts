@@ -7,5 +7,6 @@ export default defineConfig({
   base: './',
   resolve: { alias: { '@': path.resolve(__dirname, 'src'), '@shared': path.resolve(__dirname, 'shared') } },
   build: { outDir: 'dist' },
-  server: { port: 5173, strictPort: true }
+  // The installer build folder changes while building; watching it can crash the dev server (EBUSY).
+  server: { port: 5173, strictPort: true, watch: { ignored: ['**/release/**', '**/dist-electron/**'] } }
 });

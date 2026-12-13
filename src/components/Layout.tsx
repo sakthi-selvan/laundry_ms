@@ -1,15 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, PlusCircle, ClipboardList, Users, WalletCards, Tags, ChartNoAxesCombined, Settings, ShieldCheck, Bell, Search, Lock, Megaphone } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, ClipboardList, Users, WalletCards, Tags, ChartNoAxesCombined, Settings, ShieldCheck, Bell, Search, Lock, Megaphone, MessageSquareText } from 'lucide-react';
 import type {OrderSummary} from '@shared/types';
 import { BRAND } from '../../shared/brand';
 import logoBanner from '../../build/brand/logo-banner.png';
 import {useI18n} from '@/lib/i18n';
 import {money} from '@/lib/utils';
 import {ExpiryCountdown,initials,useAuth} from './AuthGate';
-const items=[['/','Dashboard',LayoutDashboard],['/orders/new','New Order',PlusCircle],['/orders','All Orders',ClipboardList],['/customers','Customers',Users],['/payments','Payments',WalletCards],['/prices','Price Management',Tags],['/reports','Reports',ChartNoAxesCombined],['/marketing','Marketing',Megaphone],['/settings','Settings',Settings],['/admin','Admin Panel',ShieldCheck]] as const;
+import {ErrorBoundary} from './ErrorHandling';
+const items=[['/','Dashboard',LayoutDashboard],['/orders/new','New Order',PlusCircle],['/orders','All Orders',ClipboardList],['/customers','Customers',Users],['/payments','Payments',WalletCards],['/prices','Price Management',Tags],['/reports','Reports',ChartNoAxesCombined],['/marketing','Marketing',Megaphone],['/messages','Messages',MessageSquareText],['/settings','Settings',Settings],['/admin','Admin Panel',ShieldCheck]] as const;
 
-export function Layout(){const{t}=useI18n(),{licence,lock}=useAuth();return <div className="app-shell"><aside className="sidebar"><div className="brand brand-banner"><img src={logoBanner} alt={BRAND.name}/></div><nav>{items.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/'||to==='/orders'} className={({isActive})=>isActive?'active':''}><Icon size={19}/><span>{t(label)}</span></NavLink>)}</nav><div className="sidebar-foot"><div className="status-dot"/><div><strong>{t('Local database')}</strong><span>{t('Stored securely on this PC')}</span></div></div></aside><main><header className="topbar"><TopSearch/><div className="top-actions"><ReadyBell/><div className="avatar">{initials(BRAND.owner)}</div><div className="user"><strong>{BRAND.owner}</strong>{licence&&<ExpiryCountdown licence={licence}/>}</div><button className="lock-button" title="Lock the app" onClick={lock}><Lock size={17}/></button></div></header><div className="content"><Outlet/></div></main></div>}
+export function Layout(){const{t}=useI18n(),{licence,lock}=useAuth();return <div className="app-shell"><aside className="sidebar"><div className="brand brand-banner"><img src={logoBanner} alt={BRAND.name}/></div><nav>{items.map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/'||to==='/orders'} className={({isActive})=>isActive?'active':''}><Icon size={19}/><span>{t(label)}</span></NavLink>)}</nav><div className="sidebar-foot"><div className="status-dot"/><div><strong>{t('Local database')}</strong><span>{t('Stored securely on this PC')}</span></div></div></aside><main><header className="topbar"><TopSearch/><div className="top-actions"><ReadyBell/><div className="avatar">{initials(BRAND.owner)}</div><div className="user"><strong>{BRAND.owner}</strong>{licence&&<ExpiryCountdown licence={licence}/>}</div><button className="lock-button" title="Lock the app" onClick={lock}><Lock size={17}/></button></div></header><div className="content"><ErrorBoundary key={location.hash}><Outlet/></ErrorBoundary></div></main></div>}
 
 /** Search from any page: tag code, order number, customer name or phone. Enter opens the full list in All Orders. */
 function TopSearch(){
